@@ -12,6 +12,13 @@
   },
   "homepage": "https://jeremyaaron.github.io/pkg-guard/",
   "type": "module",
+  "exports": {
+    "./experimental/analysis": {
+      "types": "./dist/experimental/analysis.d.ts",
+      "import": "./dist/experimental/analysis.js"
+    },
+    "./package.json": "./package.json"
+  },
   "bin": {
     "pkg-guard": "./dist/cli/index.js"
   },
@@ -23,7 +30,8 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node scripts/mark-bin-executable.mjs",
-    "verify:publish": "npm run lint && npm run typecheck && npm test && npm run build && node dist/cli/index.js check && npm pack --dry-run --ignore-scripts",
+    "verify:experimental-export": "node scripts/verify-experimental-export.mjs",
+    "verify:publish": "npm run lint && npm run typecheck && npm test && npm run build && npm run verify:experimental-export && node dist/cli/index.js check && npm pack --dry-run --ignore-scripts",
     "prepublishOnly": "npm run verify:publish",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

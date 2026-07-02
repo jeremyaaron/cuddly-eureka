@@ -347,7 +347,20 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-02.
+- Added a package `exports` map for `./experimental/analysis` and `./package.json`.
+- Deliberately did not add a root `"."` export, preserving the v0.5.0 decision to expose only the experimental integration subpath.
+- Added `scripts/verify-experimental-export.mjs` to verify the built package self-reference import, emitted declaration file, `package.json` subpath export, and intentionally unavailable root import.
+- Added `npm run verify:experimental-export`.
+- Wired `verify:experimental-export` into `verify:publish` after build.
+- Verified `npm run build` emits `dist/experimental/analysis.js` and `dist/experimental/analysis.d.ts`.
+- `npm run verify:experimental-export` passed.
+- `node dist/cli/index.js --help` passed.
+- `npm test -- tests/experimental-analysis.test.ts` passed: 6 tests in 1 test file.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
+- `node dist/cli/index.js check` passed with no issues.
+- `npm pack --dry-run --ignore-scripts` passed and included the experimental API build output.
 
 ## Phase 7: Fast Analysis Mode
 
