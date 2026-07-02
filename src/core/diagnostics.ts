@@ -1,4 +1,6 @@
 import type { Finding, Severity } from "./findings.js";
+import type { ProjectContext } from "./context.js";
+import { findJsonPathRange } from "./json-ranges.js";
 
 export type DiagnosticSeverity = Severity;
 
@@ -65,7 +67,7 @@ export function classifyFinding(finding: Pick<Finding, "id">): FindingClassifica
   );
 }
 
-export function createDiagnostic(finding: Finding): Diagnostic {
+export function createDiagnostic(finding: Finding, context?: ProjectContext): Diagnostic {
   const classification = classifyFinding(finding);
   const diagnostic: Diagnostic = {
     id: finding.id,
@@ -90,16 +92,40 @@ export function createDiagnostic(finding: Finding): Diagnostic {
   }
 
   if (finding.file !== undefined) {
-    diagnostic.location = { file: finding.file };
-
-    if (finding.path !== undefined) {
-      diagnostic.location.path = finding.path;
-    }
+    diagnostic.location = createDiagnosticLocation(finding, finding.file, context);
   }
 
   return diagnostic;
 }
 
-export function createDiagnostics(findings: readonly Finding[]): Diagnostic[] {
-  return findings.map((finding) => createDiagnostic(finding));
+function createDiagnosticLocation(
+  finding: Finding,
+  file: string,
+  context: ProjectContext | undefined
+): DiagnosticLocation {
+  const location: DiagnosticLocation = { file };
+
+  if (finding.path !== undefined) {
+    location.path = finding.path;
+  }
+
+  const range = findDiagnosticRange(finding, context);
+
+  if (range) {
+    location.range = range;
+  }
+
+  return location;
+}
+
+function findDiagnosticRange(finding: Finding, context: ProjectContext | undefined): DiagnosticRange | null {
+  if (!context || finding.file !== "package.json" || !finding.path) {
+    return null;
+  }
+
+  return findJsonPathRange(context.manifest.raw, finding.path)?.range ?? null;
+}
+
+export function createDiagnostics(findings: readonly Finding[], context?: ProjectContext): Diagnostic[] {
+  return findings.map((finding) => createDiagnostic(finding, context));
 }

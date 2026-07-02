@@ -189,7 +189,17 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-02.
+- Updated `src/core/diagnostics.ts` so `createDiagnostic` and `createDiagnostics` accept an optional `ProjectContext`.
+- Wired `package.json` findings with JSON paths through `findJsonPathRange` using `context.manifest.raw`.
+- Preserved file/path-only diagnostic locations when a range cannot be resolved.
+- Kept callers without a context on the existing Phase 1 behavior.
+- Added `tests/diagnostics.test.ts` coverage for direct ranged package diagnostics, unresolved range fallback, and converting analyzed package findings into ranged diagnostics.
+- CLI report and command behavior remained unchanged.
+- `npm test -- tests/diagnostics.test.ts tests/json-ranges.test.ts tests/analysis.test.ts` passed: 21 tests across 3 test files.
+- `npm run typecheck` passed.
+- `npm test -- tests/cli-run.test.ts` passed: 36 tests in 1 test file.
+- `npm run lint` passed.
 
 ## Phase 4: Workflow Range Mapper
 
