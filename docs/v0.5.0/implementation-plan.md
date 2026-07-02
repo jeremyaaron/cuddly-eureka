@@ -402,7 +402,25 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-02.
+- Added `DiscoveryOptions` to `discoverProject` with `packMode: "dry-run" | "skip"`.
+- Preserved default discovery behavior by keeping `packMode: "dry-run"` as the default.
+- Implemented intentional pack skipping by setting `context.pack` to `null` without emitting `pack.inspect-failed`.
+- Added internal analysis `mode: "fast" | "default" | "smoke"` support.
+- Routed `mode: "fast"` through analysis to skip pack inspection.
+- Routed `mode: "smoke"` through analysis to run consumer smoke checks without requiring the legacy `consumerSmoke` boolean.
+- Kept the existing `consumerSmoke` option working for CLI compatibility.
+- Updated `analyzePackageForDiagnostics` to expose `mode: "fast"`.
+- Added discovery tests proving default pack failures are still reported and explicit pack skipping suppresses `pack.inspect-failed`.
+- Added experimental API tests proving fast mode skips pack and smoke diagnostics while default mode keeps pack inspection enabled.
+- Existing CLI behavior remained unchanged.
+- `npm test -- tests/experimental-analysis.test.ts tests/analysis.test.ts tests/pack.test.ts tests/cli-run.test.ts` passed: 55 tests across 4 test files.
+- `npm test -- tests/discovery.test.ts` passed: 17 tests in 1 test file.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
+- `npm run build` passed.
+- `node dist/cli/index.js check` passed with no issues.
+- `npm run verify:experimental-export` passed.
 
 ## Phase 8: Workspace Diagnostic API
 

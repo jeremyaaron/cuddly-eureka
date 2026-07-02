@@ -20,7 +20,7 @@ export type {
   DiagnosticSeverity
 };
 
-export type AnalysisMode = "default" | "smoke";
+export type AnalysisMode = "fast" | "default" | "smoke";
 
 export interface AnalyzeDiagnosticsOptions {
   cwd?: string;
@@ -51,7 +51,7 @@ export async function analyzePackageForDiagnostics(
     cwd,
     ignore: options.ignore ?? [],
     strict: options.strict ?? false,
-    consumerSmoke: mode === "smoke"
+    mode
   });
   const result: PackageDiagnosticAnalysis = {
     cwd: analysis.cwd,

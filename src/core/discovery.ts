@@ -36,7 +36,11 @@ export interface ProjectDiscovery {
   findings: Finding[];
 }
 
-export async function discoverProject(cwdInput: string): Promise<ProjectDiscovery> {
+export interface DiscoveryOptions {
+  packMode?: "dry-run" | "skip";
+}
+
+export async function discoverProject(cwdInput: string, options: DiscoveryOptions = {}): Promise<ProjectDiscovery> {
   const cwd = path.resolve(cwdInput);
   const root = await findProjectRoot(cwd);
 
@@ -81,7 +85,7 @@ export async function discoverProject(cwdInput: string): Promise<ProjectDiscover
   const packageManager = detectPackageManager(packageManagerField, lockfiles);
   const config = loadPkgGuardConfig(manifest.data.pkgGuard);
   const tsconfig = await readTsconfig(root);
-  const pack = await readPackInfo(root);
+  const pack = options.packMode === "skip" ? { info: null } : await readPackInfo(root);
   const findings = [
     ...getDiscoveryFindings(packageManagerField, lockfiles),
     ...config.findings,

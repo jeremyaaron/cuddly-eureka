@@ -152,6 +152,33 @@ describe("analyzePackageForDiagnostics", () => {
 
     expect(result.diagnostics.map((diagnostic) => diagnostic.id)).not.toContain("consumer.require-unresolved");
   });
+
+  it("skips pack inspection and consumer smoke checks in fast mode", async () => {
+    const root = await createFixture({
+      version: "1.0.0",
+      main: "./dist/missing.js",
+      packageManager: "npm@10.8.2",
+      files: "not-an-array"
+    });
+
+    const result = await analyzePackageForDiagnostics({ cwd: root, mode: "fast" });
+    const ids = result.diagnostics.map((diagnostic) => diagnostic.id);
+
+    expect(ids).not.toContain("pack.inspect-failed");
+    expect(ids).not.toContain("consumer.require-unresolved");
+  });
+
+  it("keeps pack inspection enabled in default mode", async () => {
+    const root = await createFixture({
+      version: "1.0.0",
+      packageManager: "npm@10.8.2",
+      files: "not-an-array"
+    });
+
+    const result = await analyzePackageForDiagnostics({ cwd: root, mode: "default" });
+
+    expect(result.diagnostics.map((diagnostic) => diagnostic.id)).toContain("pack.inspect-failed");
+  });
 });
 
 function byId(diagnostics: Diagnostic[]): Map<string, Diagnostic> {

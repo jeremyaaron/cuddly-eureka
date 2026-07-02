@@ -228,6 +228,34 @@ describe("discoverProject", () => {
     expect(result.context?.git?.remoteUrl).toBe("https://github.com/example/pkg-guard.git");
   });
 
+  it("reports pack inspection failures by default", async () => {
+    const root = await createFixture({
+      packageJson: {
+        version: "1.0.0",
+        files: "not-an-array"
+      }
+    });
+
+    const result = await discoverProject(root);
+
+    expect(result.context?.pack).toBeNull();
+    expect(result.findings.map((finding) => finding.id)).toContain("pack.inspect-failed");
+  });
+
+  it("skips pack inspection when requested", async () => {
+    const root = await createFixture({
+      packageJson: {
+        version: "1.0.0",
+        files: "not-an-array"
+      }
+    });
+
+    const result = await discoverProject(root, { packMode: "skip" });
+
+    expect(result.context?.pack).toBeNull();
+    expect(result.findings.map((finding) => finding.id)).not.toContain("pack.inspect-failed");
+  });
+
   it("returns a structured finding when package.json is missing", async () => {
     const root = await mkdtemp(join(tmpdir(), "pkg-guard-missing-"));
 

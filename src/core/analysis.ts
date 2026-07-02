@@ -13,6 +13,7 @@ export interface AnalyzeOptions {
   cwd: string;
   ignore: string[];
   strict: boolean;
+  mode?: "fast" | "default" | "smoke";
   consumerSmoke?: boolean;
 }
 
@@ -33,7 +34,7 @@ export interface WorkspacePackageAnalysis extends PackageAnalysis {
 }
 
 export async function analyzePackage(options: AnalyzeOptions): Promise<PackageAnalysis> {
-  const discovery = await discoverProject(options.cwd);
+  const discovery = await discoverProject(options.cwd, { packMode: options.mode === "fast" ? "skip" : "dry-run" });
 
   if (!discovery.context) {
     return {
@@ -53,7 +54,7 @@ export async function analyzePackage(options: AnalyzeOptions): Promise<PackageAn
 }
 
 export async function analyzeWorkspacePackage(options: WorkspaceAnalyzeOptions): Promise<WorkspacePackageAnalysis> {
-  const discovery = await discoverProject(options.target.root);
+  const discovery = await discoverProject(options.target.root, { packMode: options.mode === "fast" ? "skip" : "dry-run" });
   const context = discovery.context ? withWorkspaceContext(discovery.context, options.target, options.workspaceContext) : null;
 
   return {
@@ -70,7 +71,7 @@ async function analyzeContext(
   discoveryFindings: Finding[],
   options: AnalyzeOptions
 ): Promise<Finding[]> {
-  const smokeFindings = options.consumerSmoke ? await runConsumerSmokeChecks(context) : [];
+  const smokeFindings = options.consumerSmoke || options.mode === "smoke" ? await runConsumerSmokeChecks(context) : [];
 
   return applyFindingPolicy([...discoveryFindings, ...runChecks(context), ...smokeFindings], context.config, {
     ignore: options.ignore,
