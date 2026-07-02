@@ -241,7 +241,18 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-02.
+- Added `src/core/workflow-ranges.ts` with conservative line-level range mapping for high-confidence workflow findings.
+- Mapped long-lived npm token, missing OIDC permission, branch push trigger, self-hosted runner, old setup-node, old npm CLI setup, publish access, and missing validation findings to obvious workflow lines.
+- Returned `null` for unsupported or ambiguous workflow range candidates, preserving file-level diagnostics.
+- Wired workflow range attachment into `src/core/diagnostics.ts` by matching finding workflow file paths against `context.workflows`.
+- Added `tests/workflow-ranges.test.ts` coverage for supported mappings, missing-step publish anchors, ambiguity fallback, and unsupported findings.
+- Added diagnostics integration coverage proving an analyzed workflow finding receives a range through `createDiagnostics`.
+- Existing workflow checks and CLI behavior were unchanged.
+- `npm test -- tests/workflow-ranges.test.ts tests/workflows.test.ts tests/diagnostics.test.ts` passed: 52 tests across 3 test files.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
+- `npm test -- tests/cli-run.test.ts` passed: 36 tests in 1 test file.
 
 ## Phase 5: Experimental Single-Package API
 

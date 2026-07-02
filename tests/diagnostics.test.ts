@@ -177,6 +177,53 @@ describe("diagnostics", () => {
       }
     });
   });
+
+  it("maps analyzed workflow findings to ranged diagnostics", async () => {
+    const workflow = `
+name: Release
+on:
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx pkg-guard check
+      - run: npm publish
+`;
+    const root = await createFixture({
+      name: "diagnostic-workflow-fixture",
+      version: "1.0.0",
+      license: "MIT",
+      packageManager: "npm@10.8.2",
+      files: ["dist"]
+    });
+    await writeWorkflow(root, workflow);
+
+    const result = await analyzePackage({
+      command: "check",
+      cwd: root,
+      ignore: [],
+      strict: false
+    });
+    const diagnostics = createDiagnostics(result.findings, result.context ?? undefined);
+    const diagnostic = diagnostics.find((item) => item.id === "workflow.id-token-permission-missing");
+
+    expect(diagnostic).toMatchObject({
+      id: "workflow.id-token-permission-missing",
+      location: {
+        file: ".github/workflows/release.yml",
+        path: "$.permissions.id-token",
+        range: rangeForLineContaining(workflow.trimStart(), "permissions:")
+      }
+    });
+  });
 });
 
 function createProjectContext(raw: string): ProjectContext {
@@ -220,6 +267,11 @@ async function createFixture(packageJson: Record<string, unknown>): Promise<stri
   return root;
 }
 
+async function writeWorkflow(root: string, workflow: string): Promise<void> {
+  await mkdir(join(root, ".github", "workflows"), { recursive: true });
+  await writeFile(join(root, ".github", "workflows", "release.yml"), workflow.trimStart());
+}
+
 function rangeFor(source: string, snippet: string): {
   start: { line: number; column: number; offset: number };
   end: { line: number; column: number; offset: number };
@@ -252,4 +304,35 @@ function positionFor(source: string, offset: number): { line: number; column: nu
     column: offset - lineStart,
     offset
   };
+}
+
+function rangeForLineContaining(source: string, text: string): {
+  start: { line: number; column: number; offset: number };
+  end: { line: number; column: number; offset: number };
+} {
+  const lines = source.split("\n");
+  let offset = 0;
+
+  for (let line = 0; line < lines.length; line += 1) {
+    const content = lines[line] ?? "";
+
+    if (content.includes(text)) {
+      return {
+        start: {
+          line,
+          column: 0,
+          offset
+        },
+        end: {
+          line,
+          column: content.length,
+          offset: offset + content.length
+        }
+      };
+    }
+
+    offset += content.length + 1;
+  }
+
+  throw new Error(`Line not found: ${text}`);
 }

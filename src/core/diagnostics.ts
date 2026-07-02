@@ -1,6 +1,7 @@
 import type { Finding, Severity } from "./findings.js";
 import type { ProjectContext } from "./context.js";
 import { findJsonPathRange } from "./json-ranges.js";
+import { findWorkflowFindingRange } from "./workflow-ranges.js";
 
 export type DiagnosticSeverity = Severity;
 
@@ -119,13 +120,32 @@ function createDiagnosticLocation(
 }
 
 function findDiagnosticRange(finding: Finding, context: ProjectContext | undefined): DiagnosticRange | null {
-  if (!context || finding.file !== "package.json" || !finding.path) {
+  if (!context || !finding.file) {
     return null;
   }
 
-  return findJsonPathRange(context.manifest.raw, finding.path)?.range ?? null;
+  const findingFile = finding.file;
+
+  if (findingFile === "package.json" && finding.path) {
+    return findJsonPathRange(context.manifest.raw, finding.path)?.range ?? null;
+  }
+
+  const workflow = context.workflows.find((item) => workflowFileMatches(item.path, findingFile));
+
+  return workflow ? findWorkflowFindingRange(workflow.raw, finding) : null;
 }
 
 export function createDiagnostics(findings: readonly Finding[], context?: ProjectContext): Diagnostic[] {
   return findings.map((finding) => createDiagnostic(finding, context));
+}
+
+function workflowFileMatches(workflowPath: string, findingFile: string): boolean {
+  const normalizedWorkflowPath = workflowPath.replaceAll("\\", "/");
+  const normalizedFindingFile = findingFile.replaceAll("\\", "/");
+
+  return (
+    normalizedWorkflowPath === normalizedFindingFile ||
+    normalizedWorkflowPath.endsWith(`/${normalizedFindingFile}`) ||
+    normalizedFindingFile.endsWith(`/${normalizedWorkflowPath}`)
+  );
 }
