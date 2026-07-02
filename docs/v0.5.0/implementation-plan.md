@@ -294,7 +294,19 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-02.
+- Added `src/experimental/analysis.ts` as the source-level experimental facade.
+- Implemented `analyzePackageForDiagnostics` with public options for `cwd`, `ignore`, `strict`, and `mode`.
+- Supported `mode: "default"` and `mode: "smoke"`; fast mode remains intentionally deferred to Phase 7.
+- Defaulted `cwd` to `process.cwd()`, `ignore` to `[]`, `strict` to `false`, and `mode` to `"default"`.
+- Returned package metadata when analysis has a package context.
+- Returned diagnostics through `createDiagnostics`, including package and workflow ranges when available.
+- Re-exported public diagnostic types from the experimental source module.
+- Added `tests/experimental-analysis.test.ts` coverage for default analysis, `process.cwd()` defaulting, ignore/strict policy, diagnostic ranges, smoke mode consumer diagnostics, and default-mode smoke exclusion.
+- No package export map or CLI command behavior was changed in this phase.
+- `npm test -- tests/experimental-analysis.test.ts tests/diagnostics.test.ts tests/consumer-smoke.test.ts` passed: 29 tests across 3 test files.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
 
 ## Phase 6: Package Export Map
 
