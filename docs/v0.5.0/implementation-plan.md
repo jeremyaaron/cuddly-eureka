@@ -147,7 +147,14 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-02.
+- Added `src/core/json-ranges.ts` with a strict JSON scanner that records source offsets for object keys, values, and properties.
+- Added JSONPath parsing for the supported dot-path subset, including quoted keys such as `$.dependencies."@scope/pkg"` and export keys such as `$.exports.".".import`.
+- `findJsonPathRange` now returns zero-based value ranges for supported paths and fails closed with `null` for invalid JSON, missing paths, malformed quoted segments, and unsupported path syntax.
+- Added `tests/json-ranges.test.ts` coverage for top-level values, nested objects, scoped package keys, export keys containing dots/slashes, multiline arrays, CRLF line endings, repeated key names in different objects, invalid JSON, missing paths, unsupported paths, and malformed quoted path segments.
+- `npm test -- tests/json-ranges.test.ts` passed: 9 tests in 1 test file.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
 
 ## Phase 3: Package Diagnostic Location Wiring
 
