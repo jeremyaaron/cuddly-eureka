@@ -457,7 +457,23 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-02.
+- Added `analyzeWorkspaceForDiagnostics` to `src/experimental/analysis.ts`.
+- Reused existing `discoverWorkspaces`, `selectWorkspaceTargets`, `createWorkspaceCheckContext`, and `analyzeWorkspacePackage` behavior rather than adding new workspace selection semantics.
+- Added `AnalyzeWorkspaceDiagnosticsOptions`, `WorkspaceDiagnosticAnalysis`, `WorkspacePackageDiagnosticAnalysis`, and workspace metadata result types.
+- Supported default all-workspace analysis when no selector is provided.
+- Supported `workspace` selection by name/path using existing selector matching.
+- Supported `includePrivate` and `includeRoot`.
+- Returned workspace-level diagnostics for discovery and selector findings.
+- Returned package-scoped diagnostic analyses with package metadata and enough workspace metadata to resolve absolute files.
+- Supported `fast`, `default`, and `smoke` modes consistently with single-package analysis.
+- Added `tests/experimental-analysis.test.ts` coverage for all-workspace analysis, selector analysis, missing selector diagnostics, skipped private packages, including private packages, including the root package, and workspace smoke mode.
+- `npm test -- tests/experimental-analysis.test.ts tests/workspaces.test.ts tests/batch.test.ts tests/cli-run.test.ts` passed: 81 tests across 4 test files.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
+- `npm run build` passed.
+- `node dist/cli/index.js check` passed with no issues.
+- `npm run verify:experimental-export` passed.
 
 ## Phase 9: Reporter Guardrails and SARIF Helpers
 
