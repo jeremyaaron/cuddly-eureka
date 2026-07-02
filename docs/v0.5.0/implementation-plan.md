@@ -98,7 +98,15 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-02.
+- Added `src/core/diagnostics.ts` with internal/public-compatible diagnostic types.
+- Added finding classification for config, source, workflow, workspace, artifact, and consumer finding families.
+- Explicitly classified existing `package.*` and `project.*` findings as source/fast diagnostics.
+- Added `createDiagnostic` and `createDiagnostics` mapping helpers that preserve finding metadata and convert `file`/`path` into diagnostic locations.
+- Added `tests/diagnostics.test.ts` coverage for known family classification, unknown-family fallback, single diagnostic mapping, no-location findings, and batch mapping.
+- Existing CLI/reporting behavior was not changed.
+- `npm test -- tests/diagnostics.test.ts tests/analysis.test.ts tests/cli-run.test.ts` passed: 45 tests across 3 test files.
+- `npm run typecheck` passed.
 
 ## Phase 2: JSON Path Range Mapper
 
