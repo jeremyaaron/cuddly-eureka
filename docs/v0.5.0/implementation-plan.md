@@ -508,7 +508,20 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-02.
+- Added reporter guardrail tests confirming single-package JSON output remains `schemaVersion: 1` and does not include diagnostic-only fields.
+- Added batch JSON guardrail tests confirming nested package reports remain on the existing report schema and do not include diagnostic-only fields.
+- Left current CLI SARIF output file-level because reporters still receive `Finding`, not `Diagnostic`.
+- Added `diagnosticRangeToSarifRegion` in `src/reporters/sarif.ts` as an isolated helper for future diagnostic-backed SARIF plumbing.
+- Added tests proving the SARIF helper converts zero-based diagnostic ranges to one-based SARIF regions.
+- Added a SARIF guardrail assertion that current CLI SARIF locations do not unexpectedly include regions.
+- No JSON schema bump, diagnostics JSON format, human output line/column detail, or CLI reporter shape change was added.
+- `npm test -- tests/reporters.test.ts tests/cli-run.test.ts tests/diagnostics.test.ts` passed: 55 tests across 3 test files.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
+- `npm run build` passed.
+- `node dist/cli/index.js check` passed with no issues.
+- `npm run verify:experimental-export` passed.
 
 ## Phase 10: Documentation and Release Prep
 

@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import type { BatchCheckReport } from "../core/batch.js";
+import type { DiagnosticRange } from "../core/diagnostics.js";
 import type { Finding, Report, Severity } from "../core/findings.js";
 
 type SarifLevel = "error" | "warning" | "note";
@@ -28,6 +29,13 @@ interface SarifResult {
   properties?: Record<string, unknown>;
 }
 
+interface SarifRegion {
+  startLine: number;
+  startColumn: number;
+  endLine: number;
+  endColumn: number;
+}
+
 export function renderSarifReport(report: Report): string {
   return renderSarif(findingsToSarifInputs(report.findings));
 }
@@ -39,6 +47,15 @@ export function renderBatchSarifReport(report: BatchCheckReport): string {
       findingsToSarifInputs(packageReport.report.findings, packageReport.target.relativePath)
     )
   ]);
+}
+
+export function diagnosticRangeToSarifRegion(range: DiagnosticRange): SarifRegion {
+  return {
+    startLine: range.start.line + 1,
+    startColumn: range.start.column + 1,
+    endLine: range.end.line + 1,
+    endColumn: range.end.column + 1
+  };
 }
 
 function renderSarif(inputs: Array<{ finding: Finding; uriPrefix?: string }>): string {
