@@ -2,7 +2,7 @@
 
 Guard npm package manifests, entry points, and release workflows before publishing.
 
-`pkg-guard` is a TypeScript CLI for npm package publishing hygiene. It audits package metadata, declared entry points, packed package contents, TypeScript declaration settings, GitHub Actions npm publishing workflows, conservative dependency risks, and publishable workspace packages.
+`pkg-guard` is a TypeScript CLI for npm package publishing hygiene. It audits package metadata, declared entry points, packed package contents, TypeScript declaration settings, GitHub Actions npm publishing workflows, conservative dependency risks, publishable workspace packages, and editor-ready diagnostics through an experimental analysis API.
 
 Product site: <https://jeremyaaron.github.io/pkg-guard/>
 
@@ -71,8 +71,26 @@ In workspace mode, each package uses its own `package.json` `pkgGuard` config. R
 
 See [configuration](docs/configuration.md) and [check IDs](docs/checks.md).
 
+## Experimental Analysis API
+
+Tooling integrations can import diagnostic analysis from the experimental subpath:
+
+```ts
+import { analyzePackageForDiagnostics } from "pkg-guard/experimental/analysis";
+
+const result = await analyzePackageForDiagnostics({
+  cwd: process.cwd(),
+  mode: "fast"
+});
+```
+
+The API supports `fast`, `default`, and `smoke` modes, returns diagnostics with `source`, `layer`, `cost`, and optional zero-based source ranges, and includes a workspace variant for package families. The subpath is documented and tested, but it may change in minor releases before `1.0.0`.
+
+See [experimental analysis API](docs/analysis-api.md).
+
 ## Docs
 
+- [Experimental analysis API](docs/analysis-api.md)
 - [Check IDs](docs/checks.md)
 - [Configuration](docs/configuration.md)
 - [Release workflow generation](docs/release-workflow.md)

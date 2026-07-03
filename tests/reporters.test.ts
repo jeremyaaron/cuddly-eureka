@@ -5,7 +5,7 @@ import { createReport, getExitCode } from "../src/core/findings.js";
 import { renderBatchHumanReport, renderBatchJsonReport } from "../src/reporters/batch.js";
 import { renderHumanReport } from "../src/reporters/human.js";
 import { renderJsonReport } from "../src/reporters/json.js";
-import { renderBatchSarifReport, renderSarifReport } from "../src/reporters/sarif.js";
+import { diagnosticRangeToSarifRegion, renderBatchSarifReport, renderSarifReport } from "../src/reporters/sarif.js";
 
 describe("reporters", () => {
   const findings = [
@@ -58,6 +58,24 @@ describe("reporters", () => {
     expect(parsed).toEqual(report);
   });
 
+  it("keeps JSON output on the existing report schema without diagnostic fields", () => {
+    const report = createReport("check", "/repo", findings);
+    const parsed = JSON.parse(renderJsonReport(report)) as {
+      schemaVersion: number;
+      findings: Array<Record<string, unknown>>;
+    };
+
+    expect(parsed.schemaVersion).toBe(1);
+
+    for (const finding of parsed.findings) {
+      expect(finding).not.toHaveProperty("source");
+      expect(finding).not.toHaveProperty("layer");
+      expect(finding).not.toHaveProperty("cost");
+      expect(finding).not.toHaveProperty("location");
+      expect(finding).not.toHaveProperty("range");
+    }
+  });
+
   it("renders batch human output grouped by package", () => {
     const report = createBatchReport();
     const output = renderBatchHumanReport(report);
@@ -97,6 +115,26 @@ describe("reporters", () => {
       private: true,
       source: "workspace"
     });
+  });
+
+  it("keeps batch JSON package reports on the existing report schema without diagnostic fields", () => {
+    const parsed = JSON.parse(renderBatchJsonReport(createBatchReport())) as {
+      schemaVersion: number;
+      packages: Array<{ report: { schemaVersion: number; findings: Array<Record<string, unknown>> } }>;
+    };
+
+    expect(parsed.schemaVersion).toBe(1);
+    expect(parsed.packages[0]?.report.schemaVersion).toBe(1);
+
+    for (const packageReport of parsed.packages) {
+      for (const finding of packageReport.report.findings) {
+        expect(finding).not.toHaveProperty("source");
+        expect(finding).not.toHaveProperty("layer");
+        expect(finding).not.toHaveProperty("cost");
+        expect(finding).not.toHaveProperty("location");
+        expect(finding).not.toHaveProperty("range");
+      }
+    }
   });
 
   it("renders SARIF output", () => {
@@ -142,6 +180,7 @@ describe("reporters", () => {
         fixable: true
       }
     });
+    expect(parsed.runs[0]?.results[0]?.locations?.[0]?.physicalLocation).not.toHaveProperty("region");
     expect(parsed.runs[0]?.results[1]).toMatchObject({
       ruleId: "package.package-manager-missing",
       level: "warning"
@@ -180,6 +219,28 @@ describe("reporters", () => {
         ]
       })
     ]);
+  });
+
+  it("converts zero-based diagnostic ranges to one-based SARIF regions", () => {
+    expect(
+      diagnosticRangeToSarifRegion({
+        start: {
+          line: 2,
+          column: 4,
+          offset: 20
+        },
+        end: {
+          line: 2,
+          column: 16,
+          offset: 32
+        }
+      })
+    ).toEqual({
+      startLine: 3,
+      startColumn: 5,
+      endLine: 3,
+      endColumn: 17
+    });
   });
 });
 
