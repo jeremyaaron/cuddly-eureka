@@ -568,4 +568,17 @@ npm pack --dry-run --ignore-scripts
 
 Status:
 
-- Not started.
+- Completed on 2026-07-02.
+- Bumped `package.json` and `package-lock.json` to `0.5.0`.
+- Added `docs/analysis-api.md` documenting the experimental import path, stability boundary, package and workspace APIs, analysis modes, diagnostic shape, zero-based ranges, and smoke-mode package-manager behavior.
+- Updated `README.md` with a concise experimental analysis API section and docs link.
+- Updated `CHANGELOG.md` with v0.5.0 release notes covering diagnostics, ranges, API modes, workspace diagnostics, reporter compatibility, and the new package export map.
+- Updated `site/index.html` to reflect the experimental diagnostics API and editor-ready diagnostic direction without claiming an IDE extension.
+- Confirmed package metadata reports `0.5.0` in `package.json`, `package-lock.json`, and the root lockfile package.
+- `npm test` passed: 287 tests across 22 test files.
+- `npm run lint` passed.
+- `npm run typecheck` passed.
+- `npm run build` passed.
+- `node dist/cli/index.js check` passed with no issues.
+- `npm run verify:experimental-export` passed.
+- `npm pack --dry-run --ignore-scripts` passed and produced a `pkg-guard-0.5.0.tgz` preview including the experimental API build output and `docs/analysis-api.md`.

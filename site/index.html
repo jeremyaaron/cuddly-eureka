@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="pkg-guard is a TypeScript CLI that checks npm package manifests, entrypoints, tarballs, consumer installs, lifecycle scripts, workspaces, SARIF CI output, and release workflows before publishing."
+      content="pkg-guard checks npm package manifests, entrypoints, tarballs, consumer installs, workspaces, release workflows, and integration-ready diagnostics before publishing."
     >
     <title>pkg-guard | npm package publishing hygiene</title>
     <link rel="stylesheet" href="styles.css">
@@ -19,6 +19,7 @@
       <nav class="nav" aria-label="Primary navigation">
         <a href="#checks">Checks</a>
         <a href="#workspaces">Workspaces</a>
+        <a href="#api">API</a>
         <a href="#workflow">Release</a>
         <a href="#install">Install</a>
         <a href="https://github.com/jeremyaaron/pkg-guard">GitHub</a>
@@ -34,7 +35,7 @@
           <p class="hero-copy">
             <span>Find broken entrypoints.</span>
             <span>Catch bad tarballs and failed consumer installs.</span>
-            <span>Check workspaces, lifecycle scripts, and release workflows before publish.</span>
+            <span>Check workspaces, release workflows, and editor-ready diagnostics before publish.</span>
           </p>
           <div class="hero-actions" aria-label="Primary actions">
             <a class="button button-primary" href="#install">Install</a>
@@ -54,7 +55,7 @@
         </div>
         <div class="signal">
           <span class="signal-value">1</span>
-          <span class="signal-label">workspace-aware CI gate</span>
+          <span class="signal-label">experimental diagnostics API</span>
         </div>
       </section>
 
@@ -103,6 +104,11 @@
             <p>Use concise local output, structured automation output, or SARIF for code scanning style CI ingestion.</p>
           </article>
           <article class="feature">
+            <span class="feature-kicker">Diagnostics</span>
+            <h3>Findings ready for tool integrations.</h3>
+            <p>Use the experimental analysis API for package and workspace diagnostics with layer, cost, and source range metadata.</p>
+          </article>
+          <article class="feature">
             <span class="feature-kicker">Release</span>
             <h3>Publishing workflows that match npm expectations.</h3>
             <p>Check trusted publishing posture, validation steps, Node and npm versions, and scoped package publish access before release.</p>
@@ -116,6 +122,16 @@
           <h2 id="workspaces-title">One pass across every package you publish.</h2>
           <p>
             Run `pkg-guard check --workspaces` from the repository root to audit publishable workspace packages. Add `--consumer-smoke` when CI should install each package's tarball in isolation. Private packages are skipped unless explicitly included, and package-local config stays package-local.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="api" aria-labelledby="api-title">
+        <div class="section-heading">
+          <p class="eyebrow">API</p>
+          <h2 id="api-title">Diagnostics before the release gate.</h2>
+          <p>
+            `pkg-guard/experimental/analysis` returns package and workspace diagnostics for integrations that need findings before CI. Fast mode skips npm pack and smoke work for editor-style loops, while default and smoke modes match release validation needs.
           </p>
         </div>
       </section>

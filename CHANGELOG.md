@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0
+
+- Adds the experimental `pkg-guard/experimental/analysis` API for package and workspace diagnostic integrations.
+- Adds diagnostics with stable source metadata, layer classification, execution cost classification, and optional locations for editor-style consumers.
+- Adds zero-based `package.json` source ranges for common JSON-path findings, including nested object keys, scoped package names, export keys, and multiline values.
+- Adds conservative GitHub Actions workflow ranges for high-confidence workflow findings such as publish triggers, permissions, setup-node usage, npm version setup, publish commands, token usage, and self-hosted runner warnings.
+- Adds API analysis modes: `fast` skips npm pack and consumer smoke work, `default` matches `pkg-guard check`, and `smoke` runs default analysis plus consumer smoke checks.
+- Adds workspace diagnostic analysis that reuses existing workspace discovery and selector semantics, including private/root inclusion options and package-scoped workspace metadata.
+- Keeps CLI human, JSON, and SARIF output compatible. The default JSON report remains `schemaVersion: 1` and does not include diagnostic-only fields.
+- Adds a package `exports` map for `./experimental/analysis` and `./package.json`. Undocumented deep imports are not supported.
+
 ## 0.4.0
 
 - Adds opt-in consumer smoke checks with `pkg-guard check --consumer-smoke` for single packages and workspace packages.
