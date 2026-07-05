@@ -17,6 +17,7 @@ npm install -D pkg-guard
 ```sh
 npx pkg-guard check
 npx pkg-guard check --format json
+npx pkg-guard check --format diagnostics-json --mode fast
 npx pkg-guard check --format sarif
 npx pkg-guard fix --dry-run
 npx pkg-guard init --dry-run
@@ -24,6 +25,8 @@ npx pkg-guard init-release
 ```
 
 `check` is read-only and exits with `1` when errors are found. Warnings do not fail the command unless promoted through strict config.
+
+Use `--mode fast`, `--mode default`, or `--mode smoke` to choose check cost. `fast` runs source-tree analysis only and skips npm pack and consumer smoke checks. `default` matches normal `pkg-guard check` behavior, including npm pack inspection. `smoke` runs default analysis plus consumer smoke checks. The existing `--consumer-smoke` flag remains supported as a readable alias for `--mode smoke`.
 
 `fix` applies only conservative `package.json` metadata fixes such as `packageManager`, repository metadata, `types`, `files`, scoped package access, inferred Node engines, and low-risk `sideEffects`. Use `--dry-run` to preview changes.
 
@@ -37,6 +40,7 @@ Run checks across publishable workspace packages:
 
 ```sh
 npx pkg-guard check --workspaces
+npx pkg-guard check --workspaces --format diagnostics-json --mode fast
 npx pkg-guard check --workspaces --format sarif > pkg-guard.sarif
 npx pkg-guard fix --workspaces --dry-run
 npx pkg-guard init --workspaces
@@ -50,6 +54,22 @@ npx pkg-guard fix --workspace packages/pkg
 ```
 
 Workspace mode reads `package.json` `workspaces`, `package.json` `workspaces.packages`, and `pnpm-workspace.yaml` `packages`. It skips packages with `private: true` by default. Add `--include-private` to include private packages and `--include-root` to include the workspace root when using `--workspaces`; a private root also needs `--include-private`.
+
+## Diagnostics JSON
+
+`--format json` is the stable release-gate report format built around findings. It remains compatible with earlier versions and does not include diagnostic-only fields.
+
+`--format diagnostics-json` is the tooling-oriented format for editors, pre-commit hooks, wrappers, and non-TypeScript integrations:
+
+```sh
+npx pkg-guard check --format diagnostics-json
+npx pkg-guard check --format diagnostics-json --mode fast
+npx pkg-guard check --workspaces --format diagnostics-json --mode smoke
+```
+
+Diagnostics include `source`, `layer`, `cost`, and optional `location.range` metadata. Ranges are zero-based: line `0` is the first line, column `0` is the first UTF-16 code unit in the line, and `offset` is a zero-based UTF-16 code unit offset when present.
+
+See [diagnostics CLI output](docs/diagnostics-cli.md).
 
 ## Configuration
 
@@ -90,6 +110,7 @@ See [experimental analysis API](docs/analysis-api.md).
 
 ## Docs
 
+- [Diagnostics CLI output](docs/diagnostics-cli.md)
 - [Experimental analysis API](docs/analysis-api.md)
 - [Check IDs](docs/checks.md)
 - [Configuration](docs/configuration.md)

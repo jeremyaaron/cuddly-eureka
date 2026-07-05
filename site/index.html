@@ -54,8 +54,8 @@
           <span class="signal-label">contract layers</span>
         </div>
         <div class="signal">
-          <span class="signal-value">1</span>
-          <span class="signal-label">experimental diagnostics API</span>
+          <span class="signal-value">2</span>
+          <span class="signal-label">diagnostics integration paths</span>
         </div>
       </section>
 
@@ -64,7 +64,7 @@
           <p class="eyebrow">Checks</p>
           <h2 id="checks-title">A practical preflight for package releases.</h2>
           <p>
-            `pkg-guard check` inspects the files and metadata that consumers actually rely on across three layers: the source tree, the packed npm tarball, and an optional installed consumer smoke check.
+            `pkg-guard check` inspects the files and metadata that consumers actually rely on across three modes: fast source-tree analysis, default tarball-aware validation, and optional installed consumer smoke checks.
           </p>
         </div>
         <div class="feature-grid">
@@ -100,13 +100,13 @@
           </article>
           <article class="feature">
             <span class="feature-kicker">CI</span>
-            <h3>Human, JSON, and SARIF output.</h3>
-            <p>Use concise local output, structured automation output, or SARIF for code scanning style CI ingestion.</p>
+            <h3>Human, JSON, SARIF, and diagnostics output.</h3>
+            <p>Use concise local output, stable finding JSON, SARIF for code scanning, or diagnostics JSON for integration tooling.</p>
           </article>
           <article class="feature">
             <span class="feature-kicker">Diagnostics</span>
             <h3>Findings ready for tool integrations.</h3>
-            <p>Use the experimental analysis API for package and workspace diagnostics with layer, cost, and source range metadata.</p>
+            <p>Use diagnostics JSON or the experimental analysis API for package and workspace diagnostics with layer, cost, and source range metadata.</p>
           </article>
           <article class="feature">
             <span class="feature-kicker">Release</span>
@@ -121,7 +121,7 @@
           <p class="eyebrow">Workspaces</p>
           <h2 id="workspaces-title">One pass across every package you publish.</h2>
           <p>
-            Run `pkg-guard check --workspaces` from the repository root to audit publishable workspace packages. Add `--consumer-smoke` when CI should install each package's tarball in isolation. Private packages are skipped unless explicitly included, and package-local config stays package-local.
+            Run `pkg-guard check --workspaces` from the repository root to audit publishable workspace packages. Add `--mode smoke` when CI should install each package's tarball in isolation. Private packages are skipped unless explicitly included, and package-local config stays package-local.
           </p>
         </div>
       </section>
@@ -131,7 +131,7 @@
           <p class="eyebrow">API</p>
           <h2 id="api-title">Diagnostics before the release gate.</h2>
           <p>
-            `pkg-guard/experimental/analysis` returns package and workspace diagnostics for integrations that need findings before CI. Fast mode skips npm pack and smoke work for editor-style loops, while default and smoke modes match release validation needs.
+            `pkg-guard check --format diagnostics-json` and `pkg-guard/experimental/analysis` return package and workspace diagnostics for integrations that need findings before CI. Fast mode skips npm pack and smoke work for editor-style loops, while default and smoke modes match release validation needs.
           </p>
         </div>
       </section>
@@ -142,11 +142,11 @@
             <p class="eyebrow">Workflow</p>
             <h2 id="workflow-title">Built for the moment before publish.</h2>
             <p>
-              Keep `pkg-guard` close to the release path: run the fast source and tarball checks locally, then add consumer smoke in CI after the package build and before `npm publish`.
+              Keep `pkg-guard` close to the release path: run `--mode fast` locally for quick source diagnostics, then run default or smoke mode in CI after the package build and before `npm publish`.
             </p>
           </div>
           <div class="command-panel" aria-label="Example command output">
-            <div class="command-line">$ npx pkg-guard check --workspaces --consumer-smoke</div>
+            <div class="command-line">$ npx pkg-guard check --workspaces --format diagnostics-json --mode smoke</div>
             <ol class="check-list">
               <li><span class="ok"></span> manifest metadata</li>
               <li><span class="ok"></span> entrypoint targets</li>
@@ -167,7 +167,7 @@
         <div class="install-grid">
           <pre><code>npm install -D pkg-guard
 npx pkg-guard check --workspaces
-npx pkg-guard check --workspaces --consumer-smoke</code></pre>
+npx pkg-guard check --workspaces --format diagnostics-json --mode fast</code></pre>
           <pre><code>npx pkg-guard fix --dry-run
 npx pkg-guard init --dry-run
 npx pkg-guard init-release</code></pre>

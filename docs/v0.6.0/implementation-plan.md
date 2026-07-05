@@ -428,4 +428,19 @@ npm pack --dry-run --ignore-scripts
 
 Status:
 
-- Not started.
+- Completed on 2026-07-05.
+- Updated `README.md` with diagnostics JSON usage, check modes, workspace diagnostics examples, zero-based range guidance, and docs links.
+- Added `docs/diagnostics-cli.md` documenting the diagnostics JSON schema, workspace report shape, mode behavior, zero-based ranges, and exit codes.
+- Updated `docs/analysis-api.md` to point non-importing integrations at diagnostics JSON and reflect the v0.6.0 export boundary.
+- Updated `CHANGELOG.md` with v0.6.0 release notes.
+- Updated `site/index.html` and `site/assets/pkg-guard-terminal.svg` to reflect diagnostics JSON and `--mode` usage.
+- Bumped `package.json` to `0.6.0`.
+- Bumped `package-lock.json` and the root lockfile package to `0.6.0`.
+- Confirmed package metadata reports `0.6.0` in `package.json`, `package-lock.json`, and the root lockfile package.
+- `npm test` passed: 319 tests across 24 test files.
+- `npm run lint` passed.
+- `npm run typecheck` passed.
+- `npm run build` passed.
+- `npm run verify:experimental-export` passed.
+- `node dist/cli/index.js check` passed and printed `pkg-guard found no issues`.
+- `npm pack --dry-run --ignore-scripts` passed and previewed `pkg-guard-0.6.0.tgz` with 186 files.
