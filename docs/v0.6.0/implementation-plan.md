@@ -269,7 +269,17 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-05.
+- Passed derived check mode into single-package `analyzePackage` for existing human, JSON, and SARIF output.
+- Added the single-package `--format diagnostics-json` CLI path.
+- Built diagnostics JSON from core package diagnostics analysis and the versioned diagnostics report model.
+- Rendered diagnostics JSON with the dedicated diagnostics JSON reporter.
+- Returned diagnostics exit codes from diagnostic severity.
+- Preserved the existing `--format json` schema.
+- Added CLI coverage for diagnostics JSON shape, package metadata, ranged diagnostics, fast-mode pack skipping, smoke-mode consumer diagnostics, and existing JSON compatibility.
+- `npm test -- tests/cli-run.test.ts tests/reporters.test.ts tests/diagnostic-reports.test.ts` passed: 61 tests across 3 test files.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
 
 ## Phase 5: Workspace CLI Diagnostics Output
 

@@ -83,6 +83,8 @@ describe("runCli", () => {
       command: string;
       summary: { errors: number; warnings: number; info: number };
       findings: unknown[];
+      kind?: unknown;
+      diagnostics?: unknown;
     };
 
     expect(result.exitCode).toBe(0);
@@ -90,6 +92,8 @@ describe("runCli", () => {
     expect(report.command).toBe("check");
     expect(report.summary).toEqual({ errors: 0, warnings: 0, info: 0 });
     expect(report.findings).toEqual([]);
+    expect(report.kind).toBeUndefined();
+    expect(report.diagnostics).toBeUndefined();
   });
 
   it("prints check JSON through the format option", async () => {
@@ -103,6 +107,142 @@ describe("runCli", () => {
     expect(result.exitCode).toBe(0);
     expect(report.schemaVersion).toBe(1);
     expect(report.command).toBe("check");
+  });
+
+  it("prints check diagnostics JSON with package metadata", async () => {
+    const fixture = await createPackageFixture();
+    const result = await invoke(["check", "--format", "diagnostics-json"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      schemaVersion: number;
+      kind: string;
+      command: string;
+      mode: string;
+      cwd: string;
+      root: string;
+      summary: { errors: number; warnings: number; info: number };
+      package?: { name?: string; version?: string };
+      diagnostics: unknown[];
+    };
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout.endsWith("\n")).toBe(true);
+    expect(report).toMatchObject({
+      schemaVersion: 1,
+      kind: "pkg-guard.diagnostics",
+      command: "check",
+      mode: "default",
+      cwd: fixture,
+      root: fixture,
+      summary: { errors: 0, warnings: 0, info: 0 },
+      package: {
+        name: "fixture",
+        version: "1.0.0"
+      },
+      diagnostics: []
+    });
+  });
+
+  it("prints ranged diagnostics in diagnostics JSON", async () => {
+    const fixture = await createPackageFixture({
+      license: "not-a-license"
+    });
+    const result = await invoke(["check", "--format", "diagnostics-json"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      summary: { errors: number; warnings: number; info: number };
+      diagnostics: Array<{
+        id: string;
+        source?: string;
+        layer?: string;
+        cost?: string;
+        location?: {
+          file?: string;
+          path?: string;
+          range?: {
+            start?: { line?: number; column?: number };
+            end?: { line?: number; column?: number };
+          };
+        };
+      }>;
+    };
+    const diagnostic = report.diagnostics.find((item) => item.id === "manifest.license-invalid");
+
+    expect(result.exitCode).toBe(0);
+    expect(report.summary).toEqual({ errors: 0, warnings: 1, info: 0 });
+    expect(diagnostic).toMatchObject({
+      source: "pkg-guard",
+      layer: "source",
+      cost: "fast",
+      location: {
+        file: "package.json",
+        path: "$.license",
+        range: {
+          start: {
+            line: expect.any(Number),
+            column: expect.any(Number)
+          },
+          end: {
+            line: expect.any(Number),
+            column: expect.any(Number)
+          }
+        }
+      }
+    });
+  });
+
+  it("skips pack inspection in fast mode for diagnostics JSON", async () => {
+    const fixture = await createPackageFixture({
+      files: "not-an-array"
+    });
+    const result = await invoke(["check", "--format", "diagnostics-json", "--mode", "fast"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      mode: string;
+      diagnostics: Array<{ id: string }>;
+    };
+
+    expect(report.mode).toBe("fast");
+    expect(report.diagnostics.map((diagnostic) => diagnostic.id)).not.toContain("pack.inspect-failed");
+  });
+
+  it("skips pack inspection in fast mode for existing JSON output", async () => {
+    const fixture = await createPackageFixture({
+      files: "not-an-array"
+    });
+    const result = await invoke(["check", "--format", "json", "--mode", "fast"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      findings: Array<{ id: string }>;
+    };
+
+    expect(report.findings.map((finding) => finding.id)).not.toContain("pack.inspect-failed");
+  });
+
+  it("runs consumer smoke checks in smoke mode for diagnostics JSON", async () => {
+    const fixture = await createPackageFixture({
+      main: "./dist/missing.js"
+    });
+    const result = await invoke(["check", "--format", "diagnostics-json", "--mode", "smoke"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      mode: string;
+      diagnostics: Array<{ id: string; layer?: string; cost?: string }>;
+    };
+    const diagnostic = report.diagnostics.find((item) => item.id === "consumer.require-unresolved");
+
+    expect(result.exitCode).toBe(1);
+    expect(report.mode).toBe("smoke");
+    expect(diagnostic).toMatchObject({
+      layer: "consumer",
+      cost: "smoke"
+    });
+  });
+
+  it("runs consumer smoke checks in smoke mode for human output", async () => {
+    const fixture = await createPackageFixture({
+      main: "./dist/missing.js"
+    });
+    const result = await invoke(["check", "--mode", "smoke"], fixture);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toContain("consumer.require-unresolved");
   });
 
   it("runs fix as a command shell", async () => {
