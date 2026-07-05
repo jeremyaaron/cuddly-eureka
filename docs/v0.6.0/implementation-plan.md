@@ -162,7 +162,17 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-05.
+- Added `src/core/diagnostic-analysis.ts`.
+- Added core diagnostics analysis types for single-package and workspace results.
+- Added `analyzePackageDiagnostics` and `analyzeWorkspaceDiagnostics`.
+- Reused existing package analysis, workspace package analysis, diagnostics conversion, workspace discovery, workspace selection, and workspace check context paths.
+- Updated `src/experimental/analysis.ts` to re-export diagnostic types and alias the core functions as `analyzePackageForDiagnostics` and `analyzeWorkspaceForDiagnostics`.
+- Removed the duplicate diagnostics analysis implementation from the experimental facade.
+- Preserved experimental API behavior.
+- `npm test -- tests/experimental-analysis.test.ts tests/diagnostics.test.ts` passed: 23 tests across 2 test files.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
 
 ## Phase 3: Diagnostics Report Model and Reporter
 
