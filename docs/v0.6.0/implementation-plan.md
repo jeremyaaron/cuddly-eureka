@@ -374,7 +374,19 @@ npm run lint
 
 Status:
 
-- Not started.
+- Completed on 2026-07-05.
+- Strengthened reporter guardrails for legacy single-package JSON output.
+- Strengthened reporter guardrails for legacy workspace JSON output.
+- Strengthened SARIF guardrails to confirm workspace SARIF remains file-level without regions.
+- Strengthened diagnostics JSON reporter guardrails to require diagnostic-only fields.
+- Strengthened CLI guardrails for legacy workspace JSON output so diagnostics-only fields do not leak through the process boundary.
+- Verified existing CLI diagnostics JSON tests still prove diagnostic-only fields are present in the new format.
+- `npm test -- tests/reporters.test.ts tests/cli-run.test.ts tests/experimental-analysis.test.ts` passed: 73 tests across 3 test files.
+- `npm run build` passed.
+- `npm run verify:experimental-export` passed.
+- `node dist/cli/index.js check` passed and printed `pkg-guard found no issues`.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
 
 ## Phase 7: Documentation and Release Prep
 

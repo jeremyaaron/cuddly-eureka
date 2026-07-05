@@ -469,14 +469,25 @@ describe("runCli", () => {
     const result = await invoke(["check", "--workspaces", "--format", "json"], fixture);
     const report = JSON.parse(result.stdout) as {
       schemaVersion: number;
+      kind?: unknown;
+      diagnostics?: unknown;
+      mode?: unknown;
       summary: { packages: number; skipped: number; errors: number; warnings: number; info: number };
-      packages: Array<{ name: string | null; relativePath: string; private: boolean; report: unknown }>;
+      packages: Array<{
+        name: string | null;
+        relativePath: string;
+        private: boolean;
+        report: { findings?: Array<Record<string, unknown>> };
+      }>;
       findings: unknown[];
     };
 
     expect(result.exitCode).toBe(0);
     expect(result.stderr).toBe("");
     expect(report.schemaVersion).toBe(1);
+    expect(report.kind).toBeUndefined();
+    expect(report.diagnostics).toBeUndefined();
+    expect(report.mode).toBeUndefined();
     expect(report.summary).toEqual({ packages: 1, skipped: 0, errors: 0, warnings: 0, info: 0 });
     expect(report.packages[0]).toMatchObject({
       name: "a",
@@ -484,6 +495,8 @@ describe("runCli", () => {
       private: false
     });
     expect(report.findings).toEqual([]);
+    expect(report.packages[0]?.report).not.toHaveProperty("diagnostics");
+    expect(report.packages[0]?.report).not.toHaveProperty("kind");
   });
 
   it("prints workspace diagnostics JSON output", async () => {
