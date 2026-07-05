@@ -1,6 +1,7 @@
 import { analyzeWorkspacePackage } from "./analysis.js";
 import { runChecks } from "./checks.js";
 import type { PackageManagerInfo, WorkflowInfo, WorkspacePackageMetadata, WorkspacePublishPath } from "./context.js";
+import type { AnalysisMode } from "./diagnostic-analysis.js";
 import { discoverProject } from "./discovery.js";
 import { applyFixPlans, planFixes, type FixPlan } from "./fixes.js";
 import { createReport, getExitCode, summarizeFindings, type Finding, type FindingSummary, type Report } from "./findings.js";
@@ -25,6 +26,7 @@ export interface BatchCheckOptions {
   findings: Finding[];
   ignore: string[];
   strict: boolean;
+  mode?: AnalysisMode;
   consumerSmoke?: boolean;
   workspaceContext?: WorkspaceCheckContext;
 }
@@ -187,6 +189,7 @@ async function runPackageChecks(target: WorkspaceRunTarget, options: BatchCheckO
     ignore: options.ignore,
     strict: options.strict,
     target,
+    ...(options.mode === undefined ? {} : { mode: options.mode }),
     ...(options.consumerSmoke === undefined ? {} : { consumerSmoke: options.consumerSmoke }),
     ...(options.workspaceContext ? { workspaceContext: options.workspaceContext } : {})
   });

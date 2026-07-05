@@ -320,7 +320,20 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-05.
+- Added the workspace `--format diagnostics-json` CLI path.
+- Used core workspace diagnostics analysis and the versioned workspace diagnostics report builder.
+- Rendered workspace diagnostics JSON with workspace-level diagnostics, package reports, skipped workspace metadata, and combined summaries.
+- Returned diagnostics exit codes from workspace-level and package-level diagnostic severity.
+- Added `mode` to `BatchCheckOptions`.
+- Passed derived check mode into existing workspace human, JSON, and SARIF batch checks.
+- Preserved existing workspace blocking behavior for non-diagnostics formats.
+- Allowed diagnostics JSON to report selector diagnostics as structured workspace diagnostics.
+- Added CLI coverage for workspace diagnostics JSON shape, selected workspace diagnostics, missing selector diagnostics, skipped private metadata, fast-mode workspace behavior, smoke-mode workspace behavior, and legacy workspace JSON mode behavior.
+- Added core batch coverage for mode propagation to workspace package checks.
+- `npm test -- tests/cli-run.test.ts tests/workspaces.test.ts tests/batch.test.ts tests/experimental-analysis.test.ts` passed: 94 tests across 4 test files.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
 
 ## Phase 6: Compatibility Guardrails and Package Verification
 

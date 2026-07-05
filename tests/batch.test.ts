@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { createWorkspaceCheckContext, runBatchChecks } from "../src/core/batch.js";
 import { discoverWorkspaces, selectWorkspaceTargets } from "../src/core/workspaces.js";
+import type { AnalysisMode } from "../src/core/diagnostic-analysis.js";
 
 describe("runBatchChecks", () => {
   it("checks every selected workspace package", async () => {
@@ -73,6 +74,22 @@ describe("runBatchChecks", () => {
 
     expect(report.summary.warnings).toBe(0);
     expect(report.packages.flatMap((packageReport) => packageReport.report.findings)).toEqual([]);
+  });
+
+  it("passes analysis mode through to workspace package checks", async () => {
+    const root = await createWorkspaceFixture({
+      packages: {
+        "packages/a": packageJson({
+          name: "a",
+          files: "not-an-array"
+        })
+      }
+    });
+    const report = await runWorkspaceCheck(root, {
+      mode: "fast"
+    });
+
+    expect(getPackageFindingIds(report, "packages/a")).not.toContain("pack.inspect-failed");
   });
 
   it("applies package-level strict policy per package when strict mode is enabled", async () => {
@@ -307,7 +324,7 @@ function packageJson(overrides: Record<string, unknown>): Record<string, unknown
 
 async function runWorkspaceCheck(
   root: string,
-  options: { ignore?: string[]; strict?: boolean } = {}
+  options: { ignore?: string[]; strict?: boolean; mode?: AnalysisMode } = {}
 ): Promise<Awaited<ReturnType<typeof runBatchChecks>>> {
   const discovery = await discoverWorkspaces(root);
   const selection = selectWorkspaceTargets(discovery, {
@@ -327,6 +344,7 @@ async function runWorkspaceCheck(
     findings: [...discovery.findings, ...selection.findings],
     ignore: options.ignore ?? [],
     strict: options.strict ?? false,
+    ...(options.mode === undefined ? {} : { mode: options.mode }),
     ...(workspaceContext ? { workspaceContext } : {})
   });
 }

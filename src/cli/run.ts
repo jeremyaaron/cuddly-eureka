@@ -5,8 +5,12 @@ import { runChecks } from "../core/checks.js";
 import { applyFixPlans, planFixes, renderFixPlanHuman, renderFixPlanJson } from "../core/fixes.js";
 import { createReport, getExitCode } from "../core/findings.js";
 import { analyzePackage } from "../core/analysis.js";
-import { analyzePackageDiagnostics } from "../core/diagnostic-analysis.js";
-import { createPackageDiagnosticsReportFromAnalysis, getDiagnosticsReportExitCode } from "../core/diagnostic-reports.js";
+import { analyzePackageDiagnostics, analyzeWorkspaceDiagnostics } from "../core/diagnostic-analysis.js";
+import {
+  createPackageDiagnosticsReportFromAnalysis,
+  createWorkspaceDiagnosticsReportFromAnalysis,
+  getDiagnosticsReportExitCode
+} from "../core/diagnostic-reports.js";
 import { applyInitPlans, planInit, renderInitHuman, renderInitJson, type InitPlan } from "../core/init.js";
 import { applyFindingPolicy } from "../core/policy.js";
 import { initReleaseWorkflow, renderInitReleaseHuman, renderInitReleaseJson } from "../core/release.js";
@@ -349,6 +353,27 @@ async function runWorkspaceCommand(options: ParsedOptions, io: CliIO): Promise<n
     return 2;
   }
 
+  const mode = getCheckMode(options);
+
+  if (options.command === "check" && options.format === "diagnostics-json") {
+    const analysis = await analyzeWorkspaceDiagnostics({
+      cwd: options.cwd,
+      ignore: options.ignore,
+      strict: options.strict,
+      mode,
+      ...(options.workspace.length > 0 ? { workspace: options.workspace } : {}),
+      includePrivate: options.includePrivate,
+      includeRoot: options.includeRoot
+    });
+    const report = createWorkspaceDiagnosticsReportFromAnalysis(analysis, {
+      command: "check",
+      mode
+    });
+
+    io.stdout.write(renderDiagnosticsJsonReport(report));
+    return getDiagnosticsReportExitCode(report);
+  }
+
   const discovery = await discoverWorkspaces(options.cwd);
   const selection = selectWorkspaceTargets(discovery, {
     workspaces: options.workspaces,
@@ -392,7 +417,7 @@ async function runWorkspaceCommand(options: ParsedOptions, io: CliIO): Promise<n
     findings: discovery.findings,
     ignore: options.ignore,
     strict: options.strict,
-    consumerSmoke: options.consumerSmoke,
+    mode,
     ...(workspaceContext ? { workspaceContext } : {})
   });
 
