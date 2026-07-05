@@ -14,6 +14,8 @@ describe("runCli", () => {
     expect(result.stdout).toContain("check");
     expect(result.stdout).toContain("init");
     expect(result.stdout).toContain("--format <name>");
+    expect(result.stdout).toContain("diagnostics-json");
+    expect(result.stdout).toContain("--mode <name>");
     expect(result.stdout).toContain("--consumer-smoke");
   });
 
@@ -22,6 +24,8 @@ describe("runCli", () => {
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain("pkg-guard check");
+    expect(result.stdout).toContain("--format human|json|sarif|diagnostics-json");
+    expect(result.stdout).toContain("--mode fast|default|smoke");
     expect(result.stdout).toContain("--consumer-smoke");
   });
 
@@ -79,6 +83,8 @@ describe("runCli", () => {
       command: string;
       summary: { errors: number; warnings: number; info: number };
       findings: unknown[];
+      kind?: unknown;
+      diagnostics?: unknown;
     };
 
     expect(result.exitCode).toBe(0);
@@ -86,6 +92,8 @@ describe("runCli", () => {
     expect(report.command).toBe("check");
     expect(report.summary).toEqual({ errors: 0, warnings: 0, info: 0 });
     expect(report.findings).toEqual([]);
+    expect(report.kind).toBeUndefined();
+    expect(report.diagnostics).toBeUndefined();
   });
 
   it("prints check JSON through the format option", async () => {
@@ -99,6 +107,142 @@ describe("runCli", () => {
     expect(result.exitCode).toBe(0);
     expect(report.schemaVersion).toBe(1);
     expect(report.command).toBe("check");
+  });
+
+  it("prints check diagnostics JSON with package metadata", async () => {
+    const fixture = await createPackageFixture();
+    const result = await invoke(["check", "--format", "diagnostics-json"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      schemaVersion: number;
+      kind: string;
+      command: string;
+      mode: string;
+      cwd: string;
+      root: string;
+      summary: { errors: number; warnings: number; info: number };
+      package?: { name?: string; version?: string };
+      diagnostics: unknown[];
+    };
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout.endsWith("\n")).toBe(true);
+    expect(report).toMatchObject({
+      schemaVersion: 1,
+      kind: "pkg-guard.diagnostics",
+      command: "check",
+      mode: "default",
+      cwd: fixture,
+      root: fixture,
+      summary: { errors: 0, warnings: 0, info: 0 },
+      package: {
+        name: "fixture",
+        version: "1.0.0"
+      },
+      diagnostics: []
+    });
+  });
+
+  it("prints ranged diagnostics in diagnostics JSON", async () => {
+    const fixture = await createPackageFixture({
+      license: "not-a-license"
+    });
+    const result = await invoke(["check", "--format", "diagnostics-json"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      summary: { errors: number; warnings: number; info: number };
+      diagnostics: Array<{
+        id: string;
+        source?: string;
+        layer?: string;
+        cost?: string;
+        location?: {
+          file?: string;
+          path?: string;
+          range?: {
+            start?: { line?: number; column?: number };
+            end?: { line?: number; column?: number };
+          };
+        };
+      }>;
+    };
+    const diagnostic = report.diagnostics.find((item) => item.id === "manifest.license-invalid");
+
+    expect(result.exitCode).toBe(0);
+    expect(report.summary).toEqual({ errors: 0, warnings: 1, info: 0 });
+    expect(diagnostic).toMatchObject({
+      source: "pkg-guard",
+      layer: "source",
+      cost: "fast",
+      location: {
+        file: "package.json",
+        path: "$.license",
+        range: {
+          start: {
+            line: expect.any(Number),
+            column: expect.any(Number)
+          },
+          end: {
+            line: expect.any(Number),
+            column: expect.any(Number)
+          }
+        }
+      }
+    });
+  });
+
+  it("skips pack inspection in fast mode for diagnostics JSON", async () => {
+    const fixture = await createPackageFixture({
+      files: "not-an-array"
+    });
+    const result = await invoke(["check", "--format", "diagnostics-json", "--mode", "fast"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      mode: string;
+      diagnostics: Array<{ id: string }>;
+    };
+
+    expect(report.mode).toBe("fast");
+    expect(report.diagnostics.map((diagnostic) => diagnostic.id)).not.toContain("pack.inspect-failed");
+  });
+
+  it("skips pack inspection in fast mode for existing JSON output", async () => {
+    const fixture = await createPackageFixture({
+      files: "not-an-array"
+    });
+    const result = await invoke(["check", "--format", "json", "--mode", "fast"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      findings: Array<{ id: string }>;
+    };
+
+    expect(report.findings.map((finding) => finding.id)).not.toContain("pack.inspect-failed");
+  });
+
+  it("runs consumer smoke checks in smoke mode for diagnostics JSON", async () => {
+    const fixture = await createPackageFixture({
+      main: "./dist/missing.js"
+    });
+    const result = await invoke(["check", "--format", "diagnostics-json", "--mode", "smoke"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      mode: string;
+      diagnostics: Array<{ id: string; layer?: string; cost?: string }>;
+    };
+    const diagnostic = report.diagnostics.find((item) => item.id === "consumer.require-unresolved");
+
+    expect(result.exitCode).toBe(1);
+    expect(report.mode).toBe("smoke");
+    expect(diagnostic).toMatchObject({
+      layer: "consumer",
+      cost: "smoke"
+    });
+  });
+
+  it("runs consumer smoke checks in smoke mode for human output", async () => {
+    const fixture = await createPackageFixture({
+      main: "./dist/missing.js"
+    });
+    const result = await invoke(["check", "--mode", "smoke"], fixture);
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toContain("consumer.require-unresolved");
   });
 
   it("runs fix as a command shell", async () => {
@@ -325,14 +469,25 @@ describe("runCli", () => {
     const result = await invoke(["check", "--workspaces", "--format", "json"], fixture);
     const report = JSON.parse(result.stdout) as {
       schemaVersion: number;
+      kind?: unknown;
+      diagnostics?: unknown;
+      mode?: unknown;
       summary: { packages: number; skipped: number; errors: number; warnings: number; info: number };
-      packages: Array<{ name: string | null; relativePath: string; private: boolean; report: unknown }>;
+      packages: Array<{
+        name: string | null;
+        relativePath: string;
+        private: boolean;
+        report: { findings?: Array<Record<string, unknown>> };
+      }>;
       findings: unknown[];
     };
 
     expect(result.exitCode).toBe(0);
     expect(result.stderr).toBe("");
     expect(report.schemaVersion).toBe(1);
+    expect(report.kind).toBeUndefined();
+    expect(report.diagnostics).toBeUndefined();
+    expect(report.mode).toBeUndefined();
     expect(report.summary).toEqual({ packages: 1, skipped: 0, errors: 0, warnings: 0, info: 0 });
     expect(report.packages[0]).toMatchObject({
       name: "a",
@@ -340,6 +495,229 @@ describe("runCli", () => {
       private: false
     });
     expect(report.findings).toEqual([]);
+    expect(report.packages[0]?.report).not.toHaveProperty("diagnostics");
+    expect(report.packages[0]?.report).not.toHaveProperty("kind");
+  });
+
+  it("prints workspace diagnostics JSON output", async () => {
+    const fixture = await createPackageFixture({
+      workspaces: ["packages/*"]
+    });
+    await createWorkspacePackage(fixture, "a", {
+      name: "a",
+      version: "1.0.0",
+      license: "MIT",
+      packageManager: "npm@10.8.2",
+      files: ["dist"]
+    });
+    await createWorkspacePackage(fixture, "private", {
+      name: "private",
+      version: "1.0.0",
+      private: true,
+      license: "MIT",
+      packageManager: "npm@10.8.2",
+      files: ["dist"]
+    });
+    const result = await invoke(["check", "--workspaces", "--format", "diagnostics-json"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      schemaVersion: number;
+      kind: string;
+      command: string;
+      mode: string;
+      cwd: string;
+      root: string;
+      summary: { packages: number; skipped: number; errors: number; warnings: number; info: number };
+      diagnostics: unknown[];
+      packages: Array<{
+        package?: { name?: string; version?: string };
+        workspace: { root: string; packageRoot: string; packageRelativePath: string; packageName?: string; private: boolean };
+        diagnostics: unknown[];
+      }>;
+      skipped: Array<{ packageRelativePath: string; packageName?: string; private: boolean }>;
+    };
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout.endsWith("\n")).toBe(true);
+    expect(report).toMatchObject({
+      schemaVersion: 1,
+      kind: "pkg-guard.workspace-diagnostics",
+      command: "check",
+      mode: "default",
+      cwd: fixture,
+      root: fixture,
+      summary: { packages: 1, skipped: 1, errors: 0, warnings: 0, info: 0 },
+      diagnostics: []
+    });
+    expect(report.packages[0]).toMatchObject({
+      package: {
+        name: "a",
+        version: "1.0.0"
+      },
+      workspace: {
+        root: fixture,
+        packageRoot: join(fixture, "packages", "a"),
+        packageRelativePath: "packages/a",
+        packageName: "a",
+        private: false
+      },
+      diagnostics: []
+    });
+    expect(report.skipped).toEqual([
+      expect.objectContaining({
+        packageRelativePath: "packages/private",
+        packageName: "private",
+        private: true
+      })
+    ]);
+  });
+
+  it("prints diagnostics JSON for a selected workspace", async () => {
+    const fixture = await createPackageFixture({
+      workspaces: ["packages/*"]
+    });
+    await createWorkspacePackage(fixture, "a", {
+      name: "a",
+      version: "1.0.0",
+      license: "MIT",
+      packageManager: "npm@10.8.2",
+      files: ["dist"]
+    });
+    await createWorkspacePackage(fixture, "b", {
+      name: "b",
+      version: "1.0.0",
+      packageManager: "npm@10.8.2",
+      files: ["dist"]
+    });
+    const result = await invoke(["check", "--workspace", "b", "--format", "diagnostics-json"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      summary: { packages: number; skipped: number; errors: number; warnings: number; info: number };
+      packages: Array<{
+        workspace: { packageRelativePath: string; packageName?: string };
+        diagnostics: Array<{ id: string; severity: string; location?: { file?: string; path?: string } }>;
+      }>;
+    };
+
+    expect(result.exitCode).toBe(0);
+    expect(report.summary).toEqual({ packages: 1, skipped: 0, errors: 0, warnings: 1, info: 0 });
+    expect(report.packages.map((packageReport) => packageReport.workspace.packageRelativePath)).toEqual(["packages/b"]);
+    expect(report.packages[0]?.diagnostics).toEqual([
+      expect.objectContaining({
+        id: "manifest.license-missing",
+        severity: "warning",
+        location: {
+          file: "package.json",
+          path: "$.license"
+        }
+      })
+    ]);
+  });
+
+  it("prints missing workspace selector diagnostics in diagnostics JSON", async () => {
+    const fixture = await createPackageFixture({
+      workspaces: ["packages/*"]
+    });
+    await createWorkspacePackage(fixture, "a", {
+      name: "a",
+      version: "1.0.0",
+      license: "MIT",
+      packageManager: "npm@10.8.2",
+      files: ["dist"]
+    });
+    const result = await invoke(["check", "--workspace", "missing", "--format", "diagnostics-json"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      summary: { packages: number; skipped: number; errors: number; warnings: number; info: number };
+      diagnostics: Array<{ id: string; severity: string; layer?: string; cost?: string }>;
+      packages: unknown[];
+    };
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe("");
+    expect(report.summary).toEqual({ packages: 0, skipped: 0, errors: 1, warnings: 0, info: 0 });
+    expect(report.packages).toEqual([]);
+    expect(report.diagnostics).toEqual([
+      expect.objectContaining({
+        id: "workspace.selector-not-found",
+        severity: "error",
+        layer: "workspace",
+        cost: "fast"
+      })
+    ]);
+  });
+
+  it("skips pack inspection in fast mode for workspace diagnostics JSON", async () => {
+    const fixture = await createPackageFixture({
+      workspaces: ["packages/*"]
+    });
+    await createWorkspacePackage(fixture, "a", {
+      name: "a",
+      version: "1.0.0",
+      license: "MIT",
+      packageManager: "npm@10.8.2",
+      files: "not-an-array"
+    });
+    const result = await invoke(["check", "--workspaces", "--format", "diagnostics-json", "--mode", "fast"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      mode: string;
+      packages: Array<{ diagnostics: Array<{ id: string }> }>;
+    };
+
+    expect(result.exitCode).toBe(0);
+    expect(report.mode).toBe("fast");
+    expect(report.packages.flatMap((packageReport) => packageReport.diagnostics.map((diagnostic) => diagnostic.id))).not.toContain(
+      "pack.inspect-failed"
+    );
+  });
+
+  it("skips pack inspection in fast mode for workspace JSON output", async () => {
+    const fixture = await createPackageFixture({
+      workspaces: ["packages/*"]
+    });
+    await createWorkspacePackage(fixture, "a", {
+      name: "a",
+      version: "1.0.0",
+      license: "MIT",
+      packageManager: "npm@10.8.2",
+      files: "not-an-array"
+    });
+    const result = await invoke(["check", "--workspaces", "--format", "json", "--mode", "fast"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      packages: Array<{ report: { findings: Array<{ id: string }> } }>;
+    };
+
+    expect(result.exitCode).toBe(0);
+    expect(report.packages.flatMap((packageReport) => packageReport.report.findings.map((finding) => finding.id))).not.toContain(
+      "pack.inspect-failed"
+    );
+  });
+
+  it("runs consumer smoke checks in smoke mode for workspace diagnostics JSON", async () => {
+    const fixture = await createPackageFixture({
+      workspaces: ["packages/*"]
+    });
+    await createWorkspacePackage(fixture, "a", {
+      name: "a",
+      version: "1.0.0",
+      license: "MIT",
+      packageManager: "npm@10.8.2",
+      main: "./dist/index.js",
+      files: ["README.md", "LICENSE"]
+    });
+    const result = await invoke(["check", "--workspaces", "--format", "diagnostics-json", "--mode", "smoke"], fixture);
+    const report = JSON.parse(result.stdout) as {
+      mode: string;
+      packages: Array<{ diagnostics: Array<{ id: string; layer?: string; cost?: string }> }>;
+    };
+    const diagnostic = report.packages
+      .flatMap((packageReport) => packageReport.diagnostics)
+      .find((item) => item.id === "consumer.require-unresolved");
+
+    expect(result.exitCode).toBe(1);
+    expect(report.mode).toBe("smoke");
+    expect(diagnostic).toMatchObject({
+      layer: "consumer",
+      cost: "smoke"
+    });
   });
 
   it("prints workspace range findings inside package JSON reports", async () => {

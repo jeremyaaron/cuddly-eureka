@@ -13,7 +13,9 @@ import {
 
 This subpath is intentionally marked experimental. It is documented and tested, but it may change in minor releases before `pkg-guard` reaches `1.0.0`. Breaking changes under `experimental` will be called out in the changelog.
 
-There is no root library export in v0.5.0. Use the experimental subpath rather than importing internal `dist/core/*` files.
+There is no root library export in v0.6.0. Use the experimental subpath rather than importing internal `dist/core/*` files.
+
+If an integration cannot import TypeScript/JavaScript directly, use `pkg-guard check --format diagnostics-json` instead. See [diagnostics CLI output](diagnostics-cli.md).
 
 ## Single Package Analysis
 

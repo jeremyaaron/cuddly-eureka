@@ -6,6 +6,7 @@ import { renderBatchHumanReport, renderBatchJsonReport } from "../src/reporters/
 import { renderHumanReport } from "../src/reporters/human.js";
 import { renderJsonReport } from "../src/reporters/json.js";
 import { diagnosticRangeToSarifRegion, renderBatchSarifReport, renderSarifReport } from "../src/reporters/sarif.js";
+import { renderDiagnosticsJsonReport } from "../src/reporters/diagnostics-json.js";
 
 describe("reporters", () => {
   const findings = [
@@ -58,14 +59,58 @@ describe("reporters", () => {
     expect(parsed).toEqual(report);
   });
 
+  it("renders diagnostics JSON output", () => {
+    const report = {
+      schemaVersion: 1 as const,
+      kind: "pkg-guard.diagnostics" as const,
+      command: "check" as const,
+      mode: "default" as const,
+      cwd: "/repo",
+      root: "/repo",
+      summary: { errors: 0, warnings: 1, info: 0 },
+      diagnostics: [
+        {
+          id: "manifest.license-missing",
+          severity: "warning" as const,
+          title: "Package license is missing",
+          message: "package.json does not define a license.",
+          source: "pkg-guard" as const,
+          layer: "source" as const,
+          cost: "fast" as const
+        }
+      ]
+    };
+    const output = renderDiagnosticsJsonReport(report);
+
+    expect(output.endsWith("\n")).toBe(true);
+    expect(JSON.parse(output)).toEqual(report);
+    expect(output).toContain('\n  "kind": "pkg-guard.diagnostics",\n');
+    expect(JSON.parse(output)).toMatchObject({
+      kind: "pkg-guard.diagnostics",
+      diagnostics: [
+        expect.objectContaining({
+          source: "pkg-guard",
+          layer: "source",
+          cost: "fast"
+        })
+      ]
+    });
+  });
+
   it("keeps JSON output on the existing report schema without diagnostic fields", () => {
     const report = createReport("check", "/repo", findings);
     const parsed = JSON.parse(renderJsonReport(report)) as {
       schemaVersion: number;
+      kind?: unknown;
+      diagnostics?: unknown;
+      mode?: unknown;
       findings: Array<Record<string, unknown>>;
     };
 
     expect(parsed.schemaVersion).toBe(1);
+    expect(parsed.kind).toBeUndefined();
+    expect(parsed.diagnostics).toBeUndefined();
+    expect(parsed.mode).toBeUndefined();
 
     for (const finding of parsed.findings) {
       expect(finding).not.toHaveProperty("source");
@@ -120,10 +165,16 @@ describe("reporters", () => {
   it("keeps batch JSON package reports on the existing report schema without diagnostic fields", () => {
     const parsed = JSON.parse(renderBatchJsonReport(createBatchReport())) as {
       schemaVersion: number;
+      kind?: unknown;
+      diagnostics?: unknown;
+      mode?: unknown;
       packages: Array<{ report: { schemaVersion: number; findings: Array<Record<string, unknown>> } }>;
     };
 
     expect(parsed.schemaVersion).toBe(1);
+    expect(parsed.kind).toBeUndefined();
+    expect(parsed.diagnostics).toBeUndefined();
+    expect(parsed.mode).toBeUndefined();
     expect(parsed.packages[0]?.report.schemaVersion).toBe(1);
 
     for (const packageReport of parsed.packages) {
@@ -197,7 +248,7 @@ describe("reporters", () => {
       runs: Array<{
         results: Array<{
           ruleId: string;
-          locations?: Array<{ physicalLocation: { artifactLocation: { uri: string } } }>;
+          locations?: Array<{ physicalLocation: { artifactLocation: { uri: string }; region?: unknown } }>;
         }>;
       }>;
     };
@@ -219,6 +270,7 @@ describe("reporters", () => {
         ]
       })
     ]);
+    expect(parsed.runs[0]?.results[1]?.locations?.[0]?.physicalLocation).not.toHaveProperty("region");
   });
 
   it("converts zero-based diagnostic ranges to one-based SARIF regions", () => {

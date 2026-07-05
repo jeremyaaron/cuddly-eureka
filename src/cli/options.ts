@@ -1,5 +1,6 @@
 export type CommandName = "check" | "fix" | "init" | "init-release";
-export type OutputFormat = "human" | "json" | "sarif";
+export type OutputFormat = "human" | "json" | "sarif" | "diagnostics-json";
+export type CheckMode = "fast" | "default" | "smoke";
 
 export interface ParsedOptions {
   command: CommandName;
@@ -10,6 +11,7 @@ export interface ParsedOptions {
   ignore: string[];
   strict: boolean;
   consumerSmoke: boolean;
+  mode: CheckMode | null;
   workspaces: boolean;
   workspace: string[];
   includePrivate: boolean;
@@ -21,7 +23,8 @@ export type ParseResult =
   | { ok: false; help: string; message?: string };
 
 const commands = new Set<string>(["check", "fix", "init", "init-release"]);
-const outputFormats = new Set<string>(["human", "json", "sarif"]);
+const outputFormats = new Set<string>(["human", "json", "sarif", "diagnostics-json"]);
+const checkModes = new Set<string>(["fast", "default", "smoke"]);
 
 export function parseArgs(args: string[], cwd: string): ParseResult {
   const [command, ...rest] = args;
@@ -47,6 +50,7 @@ export function parseArgs(args: string[], cwd: string): ParseResult {
     ignore: [],
     strict: false,
     consumerSmoke: false,
+    mode: null,
     workspaces: false,
     workspace: [],
     includePrivate: false,
@@ -66,7 +70,7 @@ export function parseArgs(args: string[], cwd: string): ParseResult {
         return {
           ok: false,
           help: command,
-          message: "--format requires one of human, json, or sarif"
+          message: "--format requires one of human, json, sarif, or diagnostics-json"
         };
       }
 
@@ -87,6 +91,27 @@ export function parseArgs(args: string[], cwd: string): ParseResult {
       options.strict = true;
     } else if (arg === "--consumer-smoke") {
       options.consumerSmoke = true;
+    } else if (arg === "--mode") {
+      const value = rest[index + 1];
+
+      if (!value) {
+        return {
+          ok: false,
+          help: command,
+          message: "--mode requires one of fast, default, or smoke"
+        };
+      }
+
+      if (!checkModes.has(value)) {
+        return {
+          ok: false,
+          help: command,
+          message: `Unsupported check mode: ${value}`
+        };
+      }
+
+      options.mode = value as CheckMode;
+      index += 1;
     } else if (arg === "--workspaces") {
       options.workspaces = true;
     } else if (arg === "--workspace") {
@@ -159,11 +184,35 @@ export function parseArgs(args: string[], cwd: string): ParseResult {
     };
   }
 
+  if (options.command !== "check" && options.format === "diagnostics-json") {
+    return {
+      ok: false,
+      help: options.command,
+      message: "--format diagnostics-json is only supported by check"
+    };
+  }
+
   if (options.command !== "check" && options.consumerSmoke) {
     return {
       ok: false,
       help: options.command,
       message: "--consumer-smoke is only supported by check"
+    };
+  }
+
+  if (options.command !== "check" && options.mode !== null) {
+    return {
+      ok: false,
+      help: options.command,
+      message: "--mode is only supported by check"
+    };
+  }
+
+  if (options.consumerSmoke && options.mode === "fast") {
+    return {
+      ok: false,
+      help: options.command,
+      message: "--consumer-smoke cannot be used with --mode fast"
     };
   }
 
@@ -192,6 +241,14 @@ export function parseArgs(args: string[], cwd: string): ParseResult {
   }
 
   return { ok: true, options };
+}
+
+export function getCheckMode(options: Pick<ParsedOptions, "consumerSmoke" | "mode">): CheckMode {
+  if (options.mode) {
+    return options.mode;
+  }
+
+  return options.consumerSmoke ? "smoke" : "default";
 }
 
 function hasWorkspaceOption(options: ParsedOptions): boolean {

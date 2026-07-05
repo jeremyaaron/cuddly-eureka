@@ -5,16 +5,23 @@ import { runChecks } from "../core/checks.js";
 import { applyFixPlans, planFixes, renderFixPlanHuman, renderFixPlanJson } from "../core/fixes.js";
 import { createReport, getExitCode } from "../core/findings.js";
 import { analyzePackage } from "../core/analysis.js";
+import { analyzePackageDiagnostics, analyzeWorkspaceDiagnostics } from "../core/diagnostic-analysis.js";
+import {
+  createPackageDiagnosticsReportFromAnalysis,
+  createWorkspaceDiagnosticsReportFromAnalysis,
+  getDiagnosticsReportExitCode
+} from "../core/diagnostic-reports.js";
 import { applyInitPlans, planInit, renderInitHuman, renderInitJson, type InitPlan } from "../core/init.js";
 import { applyFindingPolicy } from "../core/policy.js";
 import { initReleaseWorkflow, renderInitReleaseHuman, renderInitReleaseJson } from "../core/release.js";
 import { discoverWorkspaces, selectWorkspaceTargets } from "../core/workspaces.js";
 import { renderBatchFixHumanReport, renderBatchFixJsonReport, renderBatchHumanReport, renderBatchJsonReport } from "../reporters/batch.js";
+import { renderDiagnosticsJsonReport } from "../reporters/diagnostics-json.js";
 import { renderHumanReport } from "../reporters/human.js";
 import { renderJsonReport } from "../reporters/json.js";
 import { renderBatchSarifReport, renderSarifReport } from "../reporters/sarif.js";
 import { getCommandHelpText, getHelpText } from "./help.js";
-import { parseArgs, type ParsedOptions } from "./options.js";
+import { getCheckMode, parseArgs, type ParsedOptions } from "./options.js";
 
 export interface CliIO {
   cwd: string;
@@ -66,12 +73,30 @@ async function runCommand(options: ParsedOptions, io: CliIO): Promise<number> {
     return await runInitReleaseCommand(options, io);
   }
 
+  const mode = getCheckMode(options);
+
+  if (options.format === "diagnostics-json") {
+    const analysis = await analyzePackageDiagnostics({
+      cwd: options.cwd,
+      ignore: options.ignore,
+      strict: options.strict,
+      mode
+    });
+    const report = createPackageDiagnosticsReportFromAnalysis(analysis, {
+      command: "check",
+      mode
+    });
+
+    io.stdout.write(renderDiagnosticsJsonReport(report));
+    return getDiagnosticsReportExitCode(report);
+  }
+
   const analysis = await analyzePackage({
     command: "check",
     cwd: options.cwd,
     ignore: options.ignore,
     strict: options.strict,
-    consumerSmoke: options.consumerSmoke
+    mode
   });
   const report = createReport(options.command, options.cwd, analysis.findings);
   const output =
@@ -328,6 +353,27 @@ async function runWorkspaceCommand(options: ParsedOptions, io: CliIO): Promise<n
     return 2;
   }
 
+  const mode = getCheckMode(options);
+
+  if (options.command === "check" && options.format === "diagnostics-json") {
+    const analysis = await analyzeWorkspaceDiagnostics({
+      cwd: options.cwd,
+      ignore: options.ignore,
+      strict: options.strict,
+      mode,
+      ...(options.workspace.length > 0 ? { workspace: options.workspace } : {}),
+      includePrivate: options.includePrivate,
+      includeRoot: options.includeRoot
+    });
+    const report = createWorkspaceDiagnosticsReportFromAnalysis(analysis, {
+      command: "check",
+      mode
+    });
+
+    io.stdout.write(renderDiagnosticsJsonReport(report));
+    return getDiagnosticsReportExitCode(report);
+  }
+
   const discovery = await discoverWorkspaces(options.cwd);
   const selection = selectWorkspaceTargets(discovery, {
     workspaces: options.workspaces,
@@ -371,7 +417,7 @@ async function runWorkspaceCommand(options: ParsedOptions, io: CliIO): Promise<n
     findings: discovery.findings,
     ignore: options.ignore,
     strict: options.strict,
-    consumerSmoke: options.consumerSmoke,
+    mode,
     ...(workspaceContext ? { workspaceContext } : {})
   });
 

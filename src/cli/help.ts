@@ -13,9 +13,10 @@ Commands:
   init-release   Create a GitHub Actions npm release workflow.
 
 Options:
-  --format <name>         Print human, json, or sarif output.
+  --format <name>         Print human, json, sarif, or diagnostics-json output.
   --json                  Alias for --format json.
   --strict                Upgrade configured strict warnings to errors.
+  --mode <name>           Run check analysis in fast, default, or smoke mode.
   --consumer-smoke        Run opt-in consumer resolution checks.
   --ignore <id>           Ignore a check ID for this run.
   --workspaces            Run against workspace packages.
@@ -34,7 +35,7 @@ export function getCommandHelpText(command: string): string {
 Audit the current package.
 
 Usage:
-  pkg-guard check [--format human|json|sarif] [--json] [--strict] [--consumer-smoke] [--ignore <id>] [--workspaces] [--workspace <selector>] [--include-private] [--include-root] [--cwd <path>]
+  pkg-guard check [--format human|json|sarif|diagnostics-json] [--json] [--strict] [--mode fast|default|smoke] [--consumer-smoke] [--ignore <id>] [--workspaces] [--workspace <selector>] [--include-private] [--include-root] [--cwd <path>]
 `;
   }
 

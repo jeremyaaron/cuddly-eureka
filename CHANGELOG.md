@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0
+
+- Adds `pkg-guard check --format diagnostics-json` for versioned package diagnostics reports.
+- Adds `pkg-guard check --workspaces --format diagnostics-json` for versioned workspace diagnostics reports with workspace-level diagnostics, per-package diagnostics, skipped package metadata, and combined summaries.
+- Adds `--mode fast|default|smoke` for `check` across human, JSON, SARIF, and diagnostics JSON output. `fast` skips npm pack and consumer smoke checks, `default` matches normal check behavior, and `smoke` adds consumer smoke checks.
+- Keeps `--consumer-smoke` supported as a readable alias for `--mode smoke` when no explicit mode is provided, while rejecting `--consumer-smoke --mode fast`.
+- Preserves existing `--format json` and SARIF compatibility. Legacy JSON remains finding-based and does not include diagnostic-only fields.
+- Documents the diagnostics JSON schema, workspace shape, exit-code behavior, and zero-based source ranges.
+
 ## 0.5.0
 
 - Adds the experimental `pkg-guard/experimental/analysis` API for package and workspace diagnostic integrations.
