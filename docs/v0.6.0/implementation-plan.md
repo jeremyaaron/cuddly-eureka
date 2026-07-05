@@ -215,7 +215,19 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-05.
+- Added `src/core/diagnostic-reports.ts`.
+- Defined versioned package and workspace diagnostics report types.
+- Added diagnostics summary types and summary calculation.
+- Added `createPackageDiagnosticsReport` and `createWorkspaceDiagnosticsReport`.
+- Added analysis convenience builders for package, workspace package, and workspace diagnostics analysis results.
+- Added diagnostic exit-code helpers for raw diagnostics and full diagnostics reports.
+- Added `src/reporters/diagnostics-json.ts`.
+- Added unit coverage for package report shape, workspace report shape, combined workspace summaries, exit-code behavior, and formatted JSON rendering.
+- Kept existing JSON reporter behavior unchanged.
+- `npm test -- tests/diagnostic-reports.test.ts tests/reporters.test.ts` passed: 19 tests across 2 test files.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
 
 ## Phase 4: Single-Package CLI Diagnostics Output
 

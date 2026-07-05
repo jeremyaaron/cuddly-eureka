@@ -6,6 +6,7 @@ import { renderBatchHumanReport, renderBatchJsonReport } from "../src/reporters/
 import { renderHumanReport } from "../src/reporters/human.js";
 import { renderJsonReport } from "../src/reporters/json.js";
 import { diagnosticRangeToSarifRegion, renderBatchSarifReport, renderSarifReport } from "../src/reporters/sarif.js";
+import { renderDiagnosticsJsonReport } from "../src/reporters/diagnostics-json.js";
 
 describe("reporters", () => {
   const findings = [
@@ -56,6 +57,34 @@ describe("reporters", () => {
     const parsed = JSON.parse(renderJsonReport(report)) as typeof report;
 
     expect(parsed).toEqual(report);
+  });
+
+  it("renders diagnostics JSON output", () => {
+    const report = {
+      schemaVersion: 1 as const,
+      kind: "pkg-guard.diagnostics" as const,
+      command: "check" as const,
+      mode: "default" as const,
+      cwd: "/repo",
+      root: "/repo",
+      summary: { errors: 0, warnings: 1, info: 0 },
+      diagnostics: [
+        {
+          id: "manifest.license-missing",
+          severity: "warning" as const,
+          title: "Package license is missing",
+          message: "package.json does not define a license.",
+          source: "pkg-guard" as const,
+          layer: "source" as const,
+          cost: "fast" as const
+        }
+      ]
+    };
+    const output = renderDiagnosticsJsonReport(report);
+
+    expect(output.endsWith("\n")).toBe(true);
+    expect(JSON.parse(output)).toEqual(report);
+    expect(output).toContain('\n  "kind": "pkg-guard.diagnostics",\n');
   });
 
   it("keeps JSON output on the existing report schema without diagnostic fields", () => {
