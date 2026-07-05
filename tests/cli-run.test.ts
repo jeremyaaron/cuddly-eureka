@@ -14,6 +14,8 @@ describe("runCli", () => {
     expect(result.stdout).toContain("check");
     expect(result.stdout).toContain("init");
     expect(result.stdout).toContain("--format <name>");
+    expect(result.stdout).toContain("diagnostics-json");
+    expect(result.stdout).toContain("--mode <name>");
     expect(result.stdout).toContain("--consumer-smoke");
   });
 
@@ -22,6 +24,8 @@ describe("runCli", () => {
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain("pkg-guard check");
+    expect(result.stdout).toContain("--format human|json|sarif|diagnostics-json");
+    expect(result.stdout).toContain("--mode fast|default|smoke");
     expect(result.stdout).toContain("--consumer-smoke");
   });
 

@@ -96,7 +96,24 @@ npm run typecheck
 
 Status:
 
-- Not started.
+- Completed on 2026-07-05.
+- Extended `OutputFormat` with `diagnostics-json`.
+- Added `CheckMode = "fast" | "default" | "smoke"`.
+- Added `mode: CheckMode | null` to parsed CLI options.
+- Added `--mode <name>` parsing and validation.
+- Added `getCheckMode` to derive `smoke` from `--consumer-smoke` when no explicit mode is set.
+- Accepted `--format diagnostics-json` for `check`.
+- Rejected `--format diagnostics-json` for non-`check` commands.
+- Rejected `--mode` for non-`check` commands.
+- Rejected unsupported and missing mode values.
+- Rejected `--consumer-smoke --mode fast` and accepted `--consumer-smoke --mode smoke`.
+- Updated global and `check` help text with `diagnostics-json` and `--mode`.
+- Added `tests/cli-options.test.ts` parser coverage for the new mode/format behavior and `getCheckMode`.
+- Updated CLI help assertions in `tests/cli-run.test.ts`.
+- Runtime analysis and rendering behavior were intentionally unchanged in this phase.
+- `npm test -- tests/cli-options.test.ts tests/cli-run.test.ts` passed: 46 tests across 2 test files.
+- `npm run typecheck` passed.
+- `npm run lint` passed.
 
 ## Phase 2: Shared Core Diagnostics Analysis
 
